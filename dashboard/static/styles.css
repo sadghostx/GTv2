@@ -1,0 +1,312 @@
+/* Ghost Translate Dashboard
+   Concept: the "mirror seam" - a thin vertical divider running through
+   the UI echoes the bot's core mechanic (one channel mirrored into
+   another, across a seam, in a different language). Ink-dark surface,
+   one warm signal color for live status, one cool tone for language
+   tags so they read as distinct "other side of the mirror" content. */
+
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root {
+  --ink: #121212;
+  --ink-raised: #1a1a1a;
+  --ink-line: rgba(255, 255, 255, 0.08);
+  --ink-line-strong: rgba(255, 255, 255, 0.16);
+  --paper: #f4f1ea;
+  --text-primary: #ece8df;
+  --text-secondary: #9c9890;
+  --text-tertiary: #6b6862;
+  --signal: #e8a33d;
+  --signal-dim: rgba(232, 163, 61, 0.14);
+  --mirror: #5ec9b8;
+  --mirror-dim: rgba(94, 201, 184, 0.12);
+  --danger: #d9685f;
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+a {
+  color: var(--mirror);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+.shell {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 28px 80px;
+}
+
+/* --- Header: the mirror seam itself --- */
+.seam-header {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  align-items: center;
+  padding: 36px 0 28px;
+  gap: 20px;
+}
+
+.seam-header .seam-line {
+  align-self: stretch;
+  background: linear-gradient(to bottom, transparent, var(--ink-line-strong), transparent);
+}
+
+.brand {
+  font-family: 'Source Serif 4', serif;
+  font-weight: 600;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  color: var(--paper);
+}
+
+.brand-sub {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+.status-pill {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-line-strong);
+  font-size: 13px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dot.live { background: var(--signal); box-shadow: 0 0 0 3px var(--signal-dim); }
+.dot.down { background: var(--danger); box-shadow: 0 0 0 3px rgba(217, 104, 95, 0.16); }
+
+/* --- Nav --- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--ink-line);
+  margin-bottom: 32px;
+}
+.tabs a {
+  color: var(--text-secondary);
+  font-size: 14px;
+  padding: 10px 4px;
+  margin-right: 24px;
+  border-bottom: 2px solid transparent;
+}
+.tabs a.active {
+  color: var(--paper);
+  border-bottom-color: var(--signal);
+}
+.tabs a:hover {
+  color: var(--paper);
+  text-decoration: none;
+}
+
+/* --- Sections --- */
+section {
+  margin-bottom: 44px;
+}
+
+h2 {
+  font-family: 'Source Serif 4', serif;
+  font-weight: 500;
+  font-size: 19px;
+  color: var(--paper);
+  margin: 0 0 6px;
+}
+
+.section-note {
+  color: var(--text-tertiary);
+  font-size: 13.5px;
+  margin: 0 0 18px;
+  max-width: 560px;
+}
+
+/* --- Mirror pair card: two panes, one seam --- */
+.mirror-card {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  background: var(--ink-raised);
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 10px;
+}
+
+.pane {
+  min-width: 0;
+}
+
+.pane .label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+  margin-bottom: 3px;
+}
+
+.pane .value {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seam-arrow {
+  color: var(--text-tertiary);
+  font-size: 16px;
+}
+
+.lang-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--mirror-dim);
+  color: var(--mirror);
+  white-space: nowrap;
+}
+
+.remove-btn {
+  background: transparent;
+  border: 1px solid var(--ink-line-strong);
+  color: var(--text-tertiary);
+  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+.remove-btn:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.empty-state {
+  border: 1px dashed var(--ink-line-strong);
+  border-radius: var(--radius);
+  padding: 28px;
+  text-align: center;
+  color: var(--text-tertiary);
+  font-size: 14px;
+}
+
+/* --- Forms --- */
+.form-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+input, select {
+  background: var(--ink-raised);
+  border: 1px solid var(--ink-line-strong);
+  color: var(--text-primary);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  min-width: 180px;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--signal);
+}
+
+button.primary {
+  background: var(--signal);
+  color: #1b1305;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+button.primary:hover {
+  background: #f2b352;
+}
+button.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.secondary {
+  background: transparent;
+  border: 1px solid var(--ink-line-strong);
+  color: var(--text-primary);
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 14px;
+  cursor: pointer;
+}
+button.secondary:hover {
+  border-color: var(--mirror);
+  color: var(--mirror);
+}
+
+/* --- Toast / feedback --- */
+.feedback {
+  font-size: 13px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  display: none;
+}
+.feedback.show { display: block; }
+.feedback.ok { background: var(--mirror-dim); color: var(--mirror); }
+.feedback.err { background: rgba(217, 104, 95, 0.12); color: var(--danger); }
+
+/* --- Footer note --- */
+.footnote {
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  border-top: 1px solid var(--ink-line);
+  padding-top: 20px;
+  margin-top: 40px;
+}
+
+@media (max-width: 640px) {
+  .mirror-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .seam-arrow { display: none; }
+}

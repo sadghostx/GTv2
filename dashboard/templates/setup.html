@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup &middot; Ghost Translate</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="shell">
+        <header class="seam-header">
+            <div>
+                <div class="brand">Ghost Translate</div>
+                <div class="brand-sub">Multilingual mirroring for your server</div>
+            </div>
+            <div class="seam-line"></div>
+            <div class="status-pill">
+                {% if bot_status.ready %}
+                <span class="dot live"></span> bot online
+                {% else %}
+                <span class="dot down"></span> bot offline
+                {% endif %}
+            </div>
+        </header>
+
+        <nav class="tabs">
+            <a href="/">Overview</a>
+            <a href="/setup" class="active">Setup</a>
+        </nav>
+
+        {% if not bot_status.ready %}
+        <section>
+            <div class="empty-state">
+                The bot isn't reachable, so guild, category, and role data can't load. Start the bot and refresh this page.
+            </div>
+        </section>
+        {% else %}
+
+        <section>
+            <h2>1. Choose a server</h2>
+            <p class="section-note">Pick the Discord server you're configuring. The bot must already be invited to it.</p>
+            <div class="form-row">
+                <div class="field">
+                    <label for="guild-select">Server</label>
+                    <select id="guild-select"></select>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>2. Language roles</h2>
+            <p class="section-note">
+                Map each onboarding role to a language. The bot uses this to know which language a role's channels should show, and members only see the section matching the role they picked when joining.
+            </p>
+            <div id="role-list"></div>
+            <div class="form-row" style="margin-top: 14px;">
+                <div class="field">
+                    <label for="role-select">Role</label>
+                    <select id="role-select"></select>
+                </div>
+                <div class="field">
+                    <label for="role-lang">Language code</label>
+                    <input id="role-lang" placeholder="es, fr, de...">
+                </div>
+                <div class="field">
+                    <label for="role-flag">Flag emoji (optional)</label>
+                    <input id="role-flag" placeholder="🇪🇸">
+                </div>
+                <button class="primary" id="add-role-btn" type="button">Map role</button>
+            </div>
+            <div class="feedback" id="role-feedback"></div>
+        </section>
+
+        <section>
+            <h2>3. Mirror a category</h2>
+            <p class="section-note">
+                Creates a new category with one translated channel per channel in the source category, and links
+                them so messages mirror automatically going forward. Optionally restricts the new category to the
+                matching language role.
+            </p>
+            <div class="form-row">
+                <div class="field">
+                    <label for="category-select">Source category</label>
+                    <select id="category-select"></select>
+                </div>
+                <div class="field">
+                    <label for="mirror-lang">Target language code</label>
+                    <input id="mirror-lang" placeholder="es, fr, de...">
+                </div>
+                <div class="field">
+                    <label for="mirror-label">Label (optional)</label>
+                    <input id="mirror-label" placeholder="Spanish">
+                </div>
+                <button class="primary" id="mirror-btn" type="button">Create mirror</button>
+            </div>
+            <div class="feedback" id="mirror-feedback"></div>
+        </section>
+
+        <section>
+            <h2>Active channel mirrors</h2>
+            <p class="section-note">Every source &rarr; target pair the bot is currently relaying messages between.</p>
+            <div id="channel-links"></div>
+        </section>
+
+        {% endif %}
+
+        <div class="footnote">
+            Need to remove a mirror entirely? Delete the channels in Discord directly, then remove the stale link below.
+        </div>
+    </div>
+
+    <script>
+        const state = { guilds: [], guildId: null, roles: [], categories: [] };
+
+        function showFeedback(elId, message, ok) {
+            const el = document.getElementById(elId);
+            el.textContent = message;
+            el.className = 'feedback show ' + (ok ? 'ok' : 'err');
+        }
+
+        async function fetchJSON(url, options) {
+            const res = await fetch(url, options);
+            const data = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, data };
+        }
+
+        async function init() {
+            const guildsRes = await fetchJSON('/api/guilds');
+            if (!guildsRes.ok) return;
+            state.guilds = guildsRes.data.guilds || [];
+
+            const guildSelect = document.getElementById('guild-select');
+            guildSelect.innerHTML = state.guilds.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+            if (state.guilds.length) {
+                state.guildId = state.guilds[0].id;
+                await loadGuildData();
+            }
+            guildSelect.addEventListener('change', async (e) => {
+                state.guildId = e.target.value;
+                await loadGuildData();
+            });
+        }
+
+        async function loadGuildData() {
+            await Promise.all([loadRoles(), loadCategories(), loadChannelLinks()]);
+        }
+
+        async function loadRoles() {
+            const res = await fetchJSON(`/api/category/roles?guild_id=${state.guildId}`);
+            const roles = res.ok ? res.data : [];
+            const roleSelect = document.getElementById('role-select');
+            roleSelect.innerHTML = roles.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+
+            const mappedRes = await fetchJSON(`/api/language-roles/?guild_id=${state.guildId}`);
+            const mapped = mappedRes.ok ? mappedRes.data : [];
+            const list = document.getElementById('role-list');
+            if (!mapped.length) {
+                list.innerHTML = '<div class="empty-state">No language roles mapped yet.</div>';
+            } else {
+                list.innerHTML = mapped.map(m => {
+                    const role = roles.find(r => r.id === m.role_id);
+                    const roleName = role ? role.name : m.role_id;
+                    return `
+                        <div class="mirror-card">
+                            <div class="pane"><div class="label">Role</div><div class="value">${roleName}</div></div>
+                            <div class="seam-arrow">&rarr;</div>
+                            <div class="lang-tag">${m.language}${m.flag_emoji ? ' ' + m.flag_emoji : ''}</div>
+                            <button class="remove-btn" onclick="removeRole(${m.id})" aria-label="Remove">&times;</button>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        async function loadCategories() {
+            const res = await fetchJSON(`/api/category/categories?guild_id=${state.guildId}`);
+            const categories = res.ok ? res.data : [];
+            state.categories = categories;
+            const select = document.getElementById('category-select');
+            select.innerHTML = categories.map(c => `<option value="${c.id}">${c.name} (${c.channels.length} channels)</option>`).join('');
+        }
+
+        async function loadChannelLinks() {
+            const res = await fetchJSON(`/api/channels/?guild_id=${state.guildId}`);
+            const links = res.ok ? res.data : [];
+            const container = document.getElementById('channel-links');
+            if (!links.length) {
+                container.innerHTML = '<div class="empty-state">No channels are mirrored yet. Mirror a category above to get started.</div>';
+                return;
+            }
+            container.innerHTML = links.map(l => `
+                <div class="mirror-card">
+                    <div class="pane"><div class="label">Source channel</div><div class="value">${l.source_channel_id}</div></div>
+                    <div class="seam-arrow">&rarr;</div>
+                    <div class="pane"><div class="label">Target channel</div><div class="value">${l.target_channel_id}</div></div>
+                    <div class="lang-tag">${l.language}</div>
+                    <button class="remove-btn" onclick="removeChannelLink(${l.id})" aria-label="Remove">&times;</button>
+                </div>`).join('');
+        }
+
+        async function removeRole(id) {
+            await fetch(`/api/language-roles/${id}`, { method: 'DELETE' });
+            await loadRoles();
+        }
+
+        async function removeChannelLink(id) {
+            await fetch(`/api/channels/${id}`, { method: 'DELETE' });
+            await loadChannelLinks();
+        }
+
+        document.getElementById('add-role-btn').addEventListener('click', async () => {
+            const roleId = document.getElementById('role-select').value;
+            const lang = document.getElementById('role-lang').value.trim();
+            const flag = document.getElementById('role-flag').value.trim();
+            if (!roleId || !lang) {
+                showFeedback('role-feedback', 'Pick a role and enter a language code.', false);
+                return;
+            }
+            const res = await fetchJSON('/api/language-roles/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ guild_id: state.guildId, role_id: roleId, language: lang, flag_emoji: flag || null })
+            });
+            if (res.ok) {
+                showFeedback('role-feedback', 'Role mapped.', true);
+                document.getElementById('role-lang').value = '';
+                document.getElementById('role-flag').value = '';
+                await loadRoles();
+            } else {
+                showFeedback('role-feedback', 'Could not map that role.', false);
+            }
+        });
+
+        document.getElementById('mirror-btn').addEventListener('click', async () => {
+            const categoryId = document.getElementById('category-select').value;
+            const lang = document.getElementById('mirror-lang').value.trim();
+            const label = document.getElementById('mirror-label').value.trim();
+            if (!categoryId || !lang) {
+                showFeedback('mirror-feedback', 'Pick a source category and enter a language code.', false);
+                return;
+            }
+            const btn = document.getElementById('mirror-btn');
+            btn.disabled = true;
+            btn.textContent = 'Creating...';
+            const res = await fetchJSON('/api/category/duplicate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    guild_id: state.guildId,
+                    source_category_id: categoryId,
+                    target_language: lang,
+                    language_label: label || null
+                })
+            });
+            btn.disabled = false;
+            btn.textContent = 'Create mirror';
+            if (res.ok) {
+                showFeedback('mirror-feedback', `Created "${res.data.target_category_name}" with ${res.data.channels.length} channel(s).`, true);
+                document.getElementById('mirror-lang').value = '';
+                document.getElementById('mirror-label').value = '';
+                await loadChannelLinks();
+            } else {
+                showFeedback('mirror-feedback', res.data.detail || 'Could not create the mirror.', false);
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>

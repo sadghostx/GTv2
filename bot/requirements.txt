@@ -1,0 +1,7 @@
+discord.py
+python-dotenv
+deep-translator
+aiohttp
+SQLAlchemy
+asyncpg
+aiosqlite

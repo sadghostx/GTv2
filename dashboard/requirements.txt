@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-dotenv
+SQLAlchemy
+asyncpg
+aiosqlite
+jinja2
+httpx
+pydantic

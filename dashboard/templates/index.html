@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghost Translate</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="shell">
+        <header class="seam-header">
+            <div>
+                <div class="brand">Ghost Translate</div>
+                <div class="brand-sub">Multilingual mirroring for your server</div>
+            </div>
+            <div class="seam-line"></div>
+            <div class="status-pill">
+                {% if bot_status.ready %}
+                <span class="dot live"></span> bot online
+                {% else %}
+                <span class="dot down"></span> bot offline
+                {% endif %}
+            </div>
+        </header>
+
+        <nav class="tabs">
+            <a href="/" class="active">Overview</a>
+            <a href="/setup">Setup</a>
+        </nav>
+
+        <section>
+            <h2>Status</h2>
+            <p class="section-note">
+                {% if bot_status.ready %}
+                Your bot is connected and listening. Messages in mirrored channels are being translated and relayed automatically.
+                {% else %}
+                The dashboard can't reach the bot right now. Channel mirroring and category tools won't work until it's back online — check that the bot process is running and that BOT_INTERNAL_URL is reachable.
+                {% endif %}
+            </p>
+        </section>
+
+        <section>
+            <h2>Get started</h2>
+            <p class="section-note">
+                Set up which Discord role maps to which language, then mirror a category so every channel in it
+                gets a translated twin. Head to the Setup tab to configure both.
+            </p>
+            <a href="/setup"><button class="primary" type="button">Go to setup</button></a>
+        </section>
+
+        <div class="footnote">
+            Ghost Translate dashboard &middot; talks to your bot over its internal API, never holds its own Discord connection.
+        </div>
+    </div>
+</body>
+</html>
